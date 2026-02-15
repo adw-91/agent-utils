@@ -14,9 +14,8 @@ Turn an approved design into a comprehensive implementation plan. Assume the imp
 1. **Locate design doc** — Read from `docs/plans/` or user-specified path. If multiple design docs exist, ask which one.
 2. **Explore codebase** — Read existing code, patterns, configs, CLAUDE.md. Understand conventions before planning.
 3. **Write plan** — Follow the task structure below. Save to `docs/plans/YYYY-MM-DD-<feature-name>-plan.md`.
-4. **Auto-review** — Dispatch a subagent to run orchestrator:review-plan against the plan. Present findings to user.
-5. **User decides** — "Accept findings and revise" / "Skip review, plan is fine" / "I'll review manually later"
-6. **Revise if needed** — Update plan with agreed changes.
+4. **Auto-review** — Dispatch a subagent to run orchestrator:review-plan against the plan. Auto-accept and fix findings that are legitimately breaking or incorrect. Note considerations in a summary to the user.
+5. **Revise if needed** — Update plan with any remaining changes the user requests.
 
 Terminal state is the saved (and optionally reviewed) plan. Do not offer execution handoff.
 
@@ -106,11 +105,12 @@ Skill: orchestrator:review-plan
 Instructions: Follow the review-plan skill exactly. Present findings report.
 ```
 
-Then present the user with options:
-- **"Accept findings"** — Revise the plan based on review findings
-- **"Skip"** — Plan is fine as-is, user will review manually or not at all
+Handle findings automatically:
+- **Critical/Important findings that are clearly wrong** (broken references, incorrect assumptions, logical errors) — Fix immediately without asking.
+- **Consider findings** — Note in a summary to the user but do not change the plan.
+- **Ambiguous findings** — Present to user for decision.
 
-If the user doesn't respond to the review prompt within the conversation flow, treat it as "skip" and move on.
+After auto-review, present a summary: "Review complete. Fixed N issues, noted M considerations. Here's what changed and what was noted: ..."
 
 ## Common Mistakes
 

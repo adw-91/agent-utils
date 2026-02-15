@@ -1,11 +1,11 @@
 ---
-name: design
-description: Use when starting any new feature, project, or significant change — collaborative design from idea to approved spec before any planning or implementation
+name: plan-stage
+description: Use when starting any new feature, stage, or significant change — collaborative design to turn project plan stages into an approved spec before any planning or implementation
 ---
 
 # Overview
 
-Help turn an idea into a comprehensive and fully formed design through a collaborative Q&A session. Gather existing documentation for context, explore the existing code for patterns and standards, clarify ambiguity, uncertainty and design decisions to create a comprehensive and complete design plan for approval.
+Help turn a project stage into a comprehensive and fully formed implementation plan through a collaborative Q&A session. Gather existing documentation for context, explore the existing code for patterns and standards, clarify ambiguity, uncertainty and design decisions to create a comprehensive and complete design plan for approval.
 
 Designs do not need to be complicated and should be scoped to the idea's complexity. A simple three step plan is sufficient, as is a 10 point overview requiring deeper per-stage planning. 
 
@@ -18,9 +18,11 @@ Designs do not need to be complicated and should be scoped to the idea's complex
 3. **Propose 2-3 approaches** — With considerations and your recommendation. Lead with the recommended option and explain why.
 4. **Present design in sections** — Scale each section to its complexity. Ask after each section whether it looks right. Cover: architecture, components, data flow, error handling, testing strategy.
 5. **Get approval** — Explicit user approval of the complete design.
-6. **Save design doc** — Write to `plans/YYYY-MM-DD-<topic>-design.md`
+6. **Save design doc** — Write to `docs/plans/YYYY-MM-DD-<topic>-design.md`
 
-Terminal state is the saved design doc. Do not invoke generate-plan or any other skill automatically.
+After saving, offer to generate the implementation plan: "Design saved. Shall I generate the implementation plan now, or would you prefer to do that later?"
+
+If yes, invoke orchestrator:generate-plan against the saved design doc.
 
 ## Question Guidelines
 

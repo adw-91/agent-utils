@@ -15,11 +15,18 @@ Portable Claude Code toolkit — skills, plugins, and MCP configurations. Primar
 Structured development workflow for orchestrated AI development. Inspired by and developed from superpowers by Jesse Vincent (https://github.com/obra/superpowers)
 
 **Commands:**
-- `/design` — Collaborative design from idea to approved spec
-- `/generate-plan` — Spec to TDD implementation plan (auto-reviews)
-- `/review-plan` — Critical plan evaluation (7-lens review)
+- `/plan-project` - Plan a project in stages
+- `/plan-stage` — Collaboratively turn project plan stages into implementation plans
+- `/generate-plan` — (Called automatically after stage plan) Spec to TDD implementation plan 
+- `/review-plan` — (Called automatically after generate plan) Critical plan evaluation (7-lens review)
 - `/implement-plan` — Execute plan with quality gates
 
-**Workflow:** `design → generate-plan → review-plan → implement-plan`
+**Workflow:** 
 
-Each step is self-contained — you control when to move to the next.
+```
+/plan-project
+## for each stage:
+    → plan-stage
+    → implement-plan
+```
+
