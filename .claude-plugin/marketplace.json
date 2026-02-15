@@ -1,0 +1,17 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "agent-utils",
+  "description": "Personal Claude Code toolkit — skills, plugins, and MCP configurations",
+  "owner": {
+    "name": "adw-91"
+  },
+  "plugins": [
+    {
+      "name": "orchestrator",
+      "description": "Structured development workflow for orchestrated AI development: concept, plan, review, implement",
+      "source": "./plugins/orchestrator",
+      "category": "development",
+      "homepage": "https://github.com/adw-91/agent-utils"
+    }
+  ]
+}
