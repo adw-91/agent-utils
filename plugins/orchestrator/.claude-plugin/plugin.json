@@ -1,0 +1,11 @@
+{
+  "name": "orchestrator",
+  "description": "Structured development workflow for orchestrated AI development: concept → plan → review → implement",
+  "version": "0.1.0",
+  "author": {
+    "name": "adw-91"
+  },
+  "repository": "https://github.com/adw-91/agent-utils",
+  "license": "MIT",
+  "keywords": ["skills", "workflow", "tdd", "planning", "code-review", "orchestration"]
+}
