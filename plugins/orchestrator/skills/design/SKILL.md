@@ -1,22 +1,24 @@
 ---
-name: concept
+name: design
 description: Use when starting any new feature, project, or significant change — collaborative design from idea to approved spec before any planning or implementation
 ---
 
-# Concept: Idea to Design
+# Overview
 
-Turn an idea into a fully formed design through collaborative dialogue. Understand what you're building before planning how to build it.
+Help turn an idea into a comprehensive and fully formed design through a collaborative Q&A session. Gather existing documentation for context, explore the existing code for patterns and standards, clarify ambiguity, uncertainty and design decisions to create a comprehensive and complete design plan for approval.
+
+Designs do not need to be complicated and should be scoped to the idea's complexity. A simple three step plan is sufficient, as is a 10 point overview requiring deeper per-stage planning. 
 
 **Core principle:** No planning or implementation until the design is understood and approved.
 
 ## Process
 
-1. **Explore context** — Check existing files, docs, project state. Understand what already exists.
-2. **Ask clarifying questions** — One at a time. Prefer multiple choice when possible. Focus on: purpose, constraints, success criteria, user expectations.
-3. **Propose 2-3 approaches** — With trade-offs and your recommendation. Lead with the recommended option and explain why.
+1. **Explore context** — Check existing files, docs, project state. Understand what already exists and why.
+2. **Ask clarifying questions** — One at a time. Prefer multiple choice when possible. Focuses: purpose, scope, constraints, success criteria, user expectations.
+3. **Propose 2-3 approaches** — With considerations and your recommendation. Lead with the recommended option and explain why.
 4. **Present design in sections** — Scale each section to its complexity. Ask after each section whether it looks right. Cover: architecture, components, data flow, error handling, testing strategy.
 5. **Get approval** — Explicit user approval of the complete design.
-6. **Save design doc** — Write to `docs/plans/YYYY-MM-DD-<topic>-design.md`
+6. **Save design doc** — Write to `plans/YYYY-MM-DD-<topic>-design.md`
 
 Terminal state is the saved design doc. Do not invoke generate-plan or any other skill automatically.
 
