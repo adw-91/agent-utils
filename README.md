@@ -42,22 +42,8 @@ Skills in `skills/` — copy or symlink to `~/.claude/skills/` for global availa
 
 Reusable hook scripts in `hooks/`:
 
-- **`cargo-pre-push.py`** — Blocks `git push` in Rust projects unless `cargo fmt --check` and `cargo clippy -- -D warnings` pass. Configure in project `.claude/settings.local.json` or `~/.claude/settings.json`:
+- **`cargo-pre-push.py`** — `PreToolUse` hook. Blocks `git push` in Rust projects unless `cargo fmt --check` and `cargo clippy -- -D warnings` pass.
 
-```json
-{
-  "hooks": {
-    "PreToolUse": [
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python \"C:/Users/<you>/Documents/Code/agent-utils/hooks/cargo-pre-push.py\""
-          }
-        ]
-      }
-    ]
-  }
-}
-```
+- **`ruff-post-edit.py`** — `PostToolUse` hook. Auto-formats and lints Python files with `ruff format` + `ruff check --fix` after every Edit/Write.
+
+Configure in project `.claude/settings.local.json` or `~/.claude/settings.json`. See each hook file for configuration examples.
