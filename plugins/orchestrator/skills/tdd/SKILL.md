@@ -22,24 +22,9 @@ Write code before the test? Delete it. Start over. No exceptions:
 
 ## Red-Green-Refactor
 
-```dot
-digraph tdd_cycle {
-    rankdir=LR;
-    red [label="RED\nWrite failing test" shape=box];
-    verify_red [label="Verify fails\ncorrectly" shape=diamond];
-    green [label="GREEN\nMinimal code" shape=box];
-    verify_green [label="All tests\npass?" shape=diamond];
-    refactor [label="REFACTOR\nClean up" shape=box];
+Cycle: RED (write failing test) → verify it fails correctly → GREEN (minimal code to pass) → verify all tests pass → REFACTOR (clean up, keep tests green) → next test.
 
-    red -> verify_red;
-    verify_red -> green [label="yes"];
-    verify_red -> red [label="wrong failure"];
-    green -> verify_green;
-    verify_green -> refactor [label="yes"];
-    verify_green -> green [label="no"];
-    refactor -> verify_green;
-}
-```
+If verification fails at any step, go back: wrong failure → fix test; tests don't pass → fix code; refactor breaks tests → undo refactor.
 
 ### RED — Write Failing Test
 
@@ -68,29 +53,30 @@ Simplest code to pass the test. Don't add features, refactor other code, or "imp
 
 After green only: remove duplication, improve names, extract helpers. Keep tests green. Don't add behavior.
 
+## Working with Implementation Plans
+
+When implementing a task from an orchestrator plan, the plan provides **acceptance criteria** — not code. Your job:
+
+1. Translate each acceptance criterion into a failing test (RED)
+2. Implement the minimal code to pass (GREEN)
+3. Clean up (REFACTOR)
+4. Repeat for the next criterion
+
+The acceptance criteria ARE your test cases. Don't invent tests beyond what the criteria require.
+
 ## When to Use
 
 **Always:** New features, bug fixes, refactoring, behavior changes.
 
 **Exceptions (ask user first):** Throwaway prototypes, generated code, configuration files.
 
-## Common Rationalizations
+## Rules
 
-| Excuse | Reality |
-|--------|---------|
-| "Too simple to test" | Simple code breaks. Test takes 30 seconds. |
-| "I'll test after" | Tests passing immediately prove nothing. |
-| "Already manually tested" | Ad-hoc is not systematic. No record, can't re-run. |
-| "Need to explore first" | Fine. Throw away exploration, start with TDD. |
-| "TDD will slow me down" | TDD is faster than debugging. |
-
-## Red Flags — STOP and Start Over
-
-- Code before test
-- Test passes immediately
-- Can't explain why test failed
-- "Just this once"
-- "Keep as reference"
-- "This is different because..."
-
-**All of these mean: Delete code. Start over with TDD.**
+- Code before test → delete code, start over.
+- Test passes immediately → you're testing existing behavior, fix the test.
+- Can't explain why test failed → understand before proceeding.
+- "Just this once" / "keep as reference" / "this is different" → no. Delete and restart with TDD.
+- "Too simple to test" → simple code breaks. Test takes 30 seconds.
+- "I'll test after" → tests passing immediately prove nothing.
+- "Already manually tested" → no record, can't re-run. Not systematic.
+- "Need to explore first" → fine. Throw away exploration, start with TDD.

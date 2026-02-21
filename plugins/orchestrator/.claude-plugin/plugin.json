@@ -1,7 +1,7 @@
 {
   "name": "orchestrator",
-  "description": "Structured development workflow for orchestrated AI development: plan-project → plan-stage → generate-plan → review-plan → implement-plan",
-  "version": "0.2.0",
+  "description": "Structured development workflow: design → generate-plan → review-plan → implement-plan. With TDD, debugging, code review, and worktree-isolated parallelism.",
+  "version": "1.0.0",
   "author": {
     "name": "adw-91"
   },

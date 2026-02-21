@@ -1,198 +1,91 @@
 ---
 name: implement-plan
-description: Use when an implementation plan exists and is ready for execution — orchestrates task-by-task implementation with TDD, code review, and branch management
+description: Use when an implementation plan exists and is ready for execution — orchestrates task-by-task implementation with TDD, code review, and worktree-isolated parallelism
 ---
 
 # Implement Plan
 
-Execute an implementation plan with quality gates at every step. Handles branching, task execution, code review, and branch completion.
+Execute an implementation plan with quality gates at every step.
 
-## Forbidden Actions
+Never use EnterPlanMode/ExitPlanMode.
 
-- **DO NOT call `EnterPlanMode` or `ExitPlanMode`** — This skill manages its own execution flow. Claude's built-in plan mode conflicts with the orchestrator workflow.
-
-## Execution Mode Selection
-
-```dot
-digraph mode_selection {
-    "Tasks mostly independent?" [shape=diamond];
-    "Large plan (10+ tasks)?" [shape=diamond];
-    "Subagent-driven" [shape=box];
-    "Batch execution" [shape=box];
-    "Parallel subagents" [shape=box];
-
-    "Tasks mostly independent?" -> "Large plan (10+ tasks)?" [label="yes"];
-    "Tasks mostly independent?" -> "Subagent-driven" [label="no - sequential"];
-    "Large plan (10+ tasks)?" -> "Parallel subagents" [label="yes"];
-    "Large plan (10+ tasks)?" -> "Subagent-driven" [label="no"];
-}
-```
+## Execution Modes
 
 Present the choice to the user:
-- **Subagent-driven** — Fresh subagent per task, code review after each. Best for most plans.
-- **Batch execution** — Execute 3 tasks, pause for user review, continue. Best for when user wants more control.
-- **Parallel subagents** — Dispatch independent tasks in parallel. Best for large plans with independent tasks.
+- **Subagent-driven** — Fresh subagent per task, code review after each. Optionally pause for user review every N tasks. Best for most plans.
+- **Parallel (worktree-isolated)** — Dispatch tasks in parallel, each in its own git worktree. Best for large plans (10+) with independent tasks.
 
-## Process
+Independent tasks + large plan → parallel. Otherwise → subagent-driven.
 
-### Step 1: Setup
+## Step 1: Setup
 
-1. **Read the plan** — Load plan file, review critically. If concerns, raise them before starting.
-2. **Check for existing .tasks.json** — If a `.tasks.json` file exists alongside the plan file (same directory, name derived as `<plan-filename>.tasks.json`), offer to resume: "Found N remaining tasks from a previous session. Resume from where you left off?" If yes, recreate native tasks for incomplete items only and skip to Step 2. If no, start fresh.
-3. **Create feature branch** — `git checkout -b feature/<plan-name>` from current branch. If already on a feature branch, confirm with user.
-4. **Create native tasks** — For each task in the plan (use the Task Summary table if present), call `TaskCreate` with:
-   - `subject`: "Task N: [Component Name]" (from plan heading)
-   - `description`: The full task text from the plan (all steps, file paths, code, commands)
-   - `activeForm`: "Implementing [Component Name]"
-5. **Set dependencies** — Call `TaskUpdate` with `addBlockedBy` to enforce sequential ordering. Task 2 is blocked by Task 1, Task 3 by Task 2, etc. For tasks marked as independent in the plan's Task Summary table (no dependencies listed), skip dependency setup.
-6. **Persist tasks** — Write task state to `<plan-filename>.tasks.json` in the same directory as the plan file (see Task Persistence section).
+1. **Read the plan** — Load plan file, review critically. Raise concerns before starting.
+2. **Branch** — If in a `claude --worktree` session, skip (worktree has its own branch). Otherwise: `git checkout -b feature/<plan-name>`.
+3. **Create native tasks** — For each task in the Task Summary table, `TaskCreate` with the full task text (behavior, acceptance criteria, file paths) as description.
+4. **Set dependencies** — `TaskUpdate` with `addBlockedBy` per the plan's dependency column.
 
-### Step 2: Execute Tasks
+## Step 2: Execute
 
-#### Subagent-Driven Mode
+### Subagent-Driven
 
-For each task (use `TaskList` to find the next unblocked pending task):
+For each task (`TaskList` → next unblocked pending):
 
-1. **Mark task in progress** — `TaskUpdate` with `status: "in_progress"`
-2. **Dispatch implementer subagent** — Provide full task text from the task description, relevant context, and project conventions. The subagent should:
-   - Follow TDD (orchestrator:tdd): write failing test, verify failure, implement, verify pass
-   - Self-review before returning
-   - Commit on completion
-3. **If subagent asks questions** — Answer clearly, provide additional context, re-dispatch.
-4. **Dispatch code review subagent** — Use the `code-reviewer` agent. Review the implementation against the task spec. Check for:
-   - Spec compliance (did it build what was asked?)
-   - Code quality (bugs, logic errors, missed edge cases)
-5. **If review finds issues** — Dispatch fix subagent with specific instructions. Re-review after fix.
-6. **Mark task complete** — `TaskUpdate` with `status: "completed"`. Update `.tasks.json`.
-7. **Next task** — `TaskList` to find next unblocked pending task. Repeat.
+1. `TaskUpdate` status: `in_progress`
+2. **Dispatch implementer** — Provide full task description + CLAUDE.md conventions. Instruct: follow TDD (orchestrator:tdd), translate acceptance criteria into failing tests, implement, verify, commit.
+3. **Verify** — Run the project's test/build command fresh. Read output. Evidence before claims.
+4. **Dispatch code-reviewer agent** — Review against acceptance criteria.
+5. If issues found → dispatch fix subagent → re-review.
+6. `TaskUpdate` status: `completed`. Next task.
 
-#### Batch Mode
+### Parallel (Worktree-Isolated)
 
-1. Use `TaskList` to identify next 3 unblocked pending tasks
-2. Mark all 3 as `in_progress` via `TaskUpdate`
-3. Execute sequentially (following TDD for each)
-4. Mark each `completed` via `TaskUpdate` as it finishes. Update `.tasks.json`.
-5. Report what was implemented with verification output
-6. Wait for user feedback
-7. Apply changes if needed
-8. `TaskList` for next batch. Repeat until complete.
+Each subagent gets its own repo copy via `isolation: "worktree"` on the Task tool.
 
-#### Parallel Mode
+1. `TaskList` → all unblocked pending tasks (batch 4-5 at a time)
+2. `TaskUpdate` all to `in_progress`
+3. Dispatch each with `isolation: "worktree"` + full task description + TDD instructions
+4. As subagents return, merge worktree branches into feature branch:
+   ```bash
+   git checkout <feature-branch>
+   git merge <worktree-branch> --no-edit
+   ```
+5. **Verify integration** — Run full test suite on merged branch.
+6. `TaskUpdate` all to `completed`.
+7. If tests fail after merge → invoke orchestrator:systematic-debugging.
 
-1. Use `TaskList` to identify all unblocked pending tasks
-2. Group by independence (no shared files or dependencies)
-3. Mark all tasks in the group as `in_progress` via `TaskUpdate`
-4. Dispatch one subagent per independent task
-5. Each subagent follows TDD, commits on completion
-6. As agents return, mark tasks `completed` via `TaskUpdate`. Update `.tasks.json`.
-7. Check for conflicts between parallel changes
-8. Run full test suite to verify integration
+Fallback: if not a git repo, use subagent-driven mode.
 
-### Step 3: Completion
+## Step 3: Completion
 
-When all tasks are done:
+1. Run full test suite. Read output.
+2. Present options: merge locally, push + create PR, keep branch, or discard (confirm first).
 
-1. **Run full test suite** — Verify everything passes on the feature branch.
-2. **Present options:**
+## Verification
 
-```
-All tasks complete. Tests passing. What would you like to do?
+No completion claims without fresh evidence.
 
-1. Merge to <base-branch> locally
-2. Push and create a Pull Request
-3. Keep the branch as-is
-4. Discard this work
-```
+| Claim | Requires | Not Sufficient |
+|-------|----------|----------------|
+| Tests pass | Fresh output: 0 failures | Previous run, "should pass" |
+| Build succeeds | Fresh output: exit 0 | Linter passing |
+| Bug fixed | Reproduction test passes | "Code changed, assumed fixed" |
+| Task complete | All acceptance criteria verified | Agent reports "done" |
 
-3. **Execute chosen option:**
+## Escalation
 
-**Merge locally:**
-```bash
-git checkout <base-branch>
-git merge <feature-branch>
-# Run tests on merged result
-git branch -d <feature-branch>
-```
+Tests fail repeatedly or verification fails 3x on the same issue:
 
-**Push and create PR:**
-```bash
-git push -u origin <feature-branch>
-gh pr create --title "<title>" --body "<summary>"
-```
+1. **STOP.** Do not guess at fixes.
+2. Invoke orchestrator:systematic-debugging (four phases: investigate, pattern-match, hypothesize, implement).
+3. If 3+ debugging attempts fail → flag to user. Likely a design problem.
 
-**Keep as-is:** Report branch name, done.
+## Rules
 
-**Discard:** Confirm with user first, then:
-```bash
-git checkout <base-branch>
-git branch -D <feature-branch>
-```
-
-## Task Persistence
-
-Tasks are persisted to a `.tasks.json` file for session resumption. The file lives alongside the plan file with a derived name: if the plan is `docs/plans/2026-02-21-feature-plan.md`, the tasks file is `docs/plans/2026-02-21-feature-plan.tasks.json`.
-
-### Writing .tasks.json
-
-After creating tasks (Step 1) and after every task status change, write the current state:
-
-```json
-{
-  "planFile": "docs/plans/YYYY-MM-DD-feature-plan.md",
-  "branch": "feature/plan-name",
-  "tasks": [
-    {
-      "id": "1",
-      "subject": "Task 1: Component Name",
-      "status": "completed"
-    },
-    {
-      "id": "2",
-      "subject": "Task 2: Component Name",
-      "status": "in_progress"
-    }
-  ],
-  "lastUpdated": "2026-02-21T10:30:00Z"
-}
-```
-
-### Resuming from .tasks.json
-
-Handled in Step 1 item 2. When resuming, only create native tasks for items not yet `completed` — this avoids duplicating tasks that already finished in a prior session.
-
-## When to Stop
-
-**STOP executing immediately when:**
-- Blocker mid-task (missing dependency, unclear instruction, test fails repeatedly)
-- Plan has gaps that prevent continuing
-- Verification fails after 3 attempts on the same issue
-
-Ask for clarification rather than guessing. Do not force through blockers.
-
-## Quality Gates
-
-Every task must pass these gates before moving on:
-- Tests written first and verified to fail (TDD red)
-- Implementation verified to pass tests (TDD green)
-- No other tests broken
-- Code review passed (subagent mode) or user approved (batch mode)
-- Committed to feature branch
-
-## Common Mistakes
-
-- **Skipping TDD** — Every task needs red-green-refactor. No exceptions.
-- **Not branching** — Always create a feature branch. Never implement directly on main/master.
-- **Forcing through blockers** — Stop and ask. Guessing compounds errors.
-- **Skipping code review** — Review after every task (subagent mode) or every batch (batch mode).
-- **Parallel on shared files** — If two tasks touch the same file, they cannot run in parallel.
-- **No final test run** — Always run the full test suite before presenting completion options.
-
-## Red Flags
-
-**Never:**
-- Implement on main/master without explicit user consent
-- Skip test verification steps
-- Proceed with failing tests
-- Trust subagent success claims without checking (use orchestrator:verification)
-- Force-push or destructive git operations without asking
-- Delete branches without confirmation
+- Every task: TDD red-green-refactor. No exceptions.
+- Always branch. Never implement on main/master without consent.
+- Blockers → stop and escalate. Don't force through.
+- Code review after every task (subagent) or every pause point (user-reviewed).
+- Parallel → always use `isolation: "worktree"`.
+- Verify before claiming. Run the command. Read the output. Then claim.
+- Full test suite before presenting completion options.
+- Never force-push or delete branches without confirmation.
