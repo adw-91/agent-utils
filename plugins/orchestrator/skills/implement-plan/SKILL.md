@@ -38,43 +38,55 @@ Present the choice to the user:
 ### Step 1: Setup
 
 1. **Read the plan** — Load plan file, review critically. If concerns, raise them before starting.
-2. **Create feature branch** — `git checkout -b feature/<plan-name>` from current branch. If already on a feature branch, confirm with user.
-3. **Create task list** — Extract all tasks from plan, create tracking todos.
+2. **Check for existing .tasks.json** — If a `.tasks.json` file exists alongside the plan file (same directory, name derived as `<plan-filename>.tasks.json`), offer to resume: "Found N remaining tasks from a previous session. Resume from where you left off?" If yes, recreate native tasks for incomplete items only and skip to Step 2. If no, start fresh.
+3. **Create feature branch** — `git checkout -b feature/<plan-name>` from current branch. If already on a feature branch, confirm with user.
+4. **Create native tasks** — For each task in the plan (use the Task Summary table if present), call `TaskCreate` with:
+   - `subject`: "Task N: [Component Name]" (from plan heading)
+   - `description`: The full task text from the plan (all steps, file paths, code, commands)
+   - `activeForm`: "Implementing [Component Name]"
+5. **Set dependencies** — Call `TaskUpdate` with `addBlockedBy` to enforce sequential ordering. Task 2 is blocked by Task 1, Task 3 by Task 2, etc. For tasks marked as independent in the plan's Task Summary table (no dependencies listed), skip dependency setup.
+6. **Persist tasks** — Write task state to `<plan-filename>.tasks.json` in the same directory as the plan file (see Task Persistence section).
 
 ### Step 2: Execute Tasks
 
 #### Subagent-Driven Mode
 
-For each task:
+For each task (use `TaskList` to find the next unblocked pending task):
 
-1. **Dispatch implementer subagent** — Provide full task text, relevant context, and project conventions. The subagent should:
+1. **Mark task in progress** — `TaskUpdate` with `status: "in_progress"`
+2. **Dispatch implementer subagent** — Provide full task text from the task description, relevant context, and project conventions. The subagent should:
    - Follow TDD (orchestrator:tdd): write failing test, verify failure, implement, verify pass
    - Self-review before returning
    - Commit on completion
-2. **If subagent asks questions** — Answer clearly, provide additional context, re-dispatch.
-3. **Dispatch code review subagent** — Review the implementation against the task spec. Check for:
+3. **If subagent asks questions** — Answer clearly, provide additional context, re-dispatch.
+4. **Dispatch code review subagent** — Use the `code-reviewer` agent. Review the implementation against the task spec. Check for:
    - Spec compliance (did it build what was asked?)
    - Code quality (bugs, logic errors, missed edge cases)
-4. **If review finds issues** — Dispatch fix subagent with specific instructions. Re-review after fix.
-5. **Mark task complete** — Move to next task.
+5. **If review finds issues** — Dispatch fix subagent with specific instructions. Re-review after fix.
+6. **Mark task complete** — `TaskUpdate` with `status: "completed"`. Update `.tasks.json`.
+7. **Next task** — `TaskList` to find next unblocked pending task. Repeat.
 
 #### Batch Mode
 
-1. Execute first 3 tasks sequentially (following TDD for each)
-2. Report what was implemented with verification output
-3. Wait for user feedback
-4. Apply changes if needed
-5. Execute next batch
-6. Repeat until complete
+1. Use `TaskList` to identify next 3 unblocked pending tasks
+2. Mark all 3 as `in_progress` via `TaskUpdate`
+3. Execute sequentially (following TDD for each)
+4. Mark each `completed` via `TaskUpdate` as it finishes. Update `.tasks.json`.
+5. Report what was implemented with verification output
+6. Wait for user feedback
+7. Apply changes if needed
+8. `TaskList` for next batch. Repeat until complete.
 
 #### Parallel Mode
 
-1. Identify independent task groups (no shared files or dependencies)
-2. Dispatch one subagent per independent task group
-3. Each subagent follows TDD, commits on completion
-4. Review all results when agents return
-5. Check for conflicts between parallel changes
-6. Run full test suite to verify integration
+1. Use `TaskList` to identify all unblocked pending tasks
+2. Group by independence (no shared files or dependencies)
+3. Mark all tasks in the group as `in_progress` via `TaskUpdate`
+4. Dispatch one subagent per independent task
+5. Each subagent follows TDD, commits on completion
+6. As agents return, mark tasks `completed` via `TaskUpdate`. Update `.tasks.json`.
+7. Check for conflicts between parallel changes
+8. Run full test suite to verify integration
 
 ### Step 3: Completion
 
@@ -115,6 +127,38 @@ gh pr create --title "<title>" --body "<summary>"
 git checkout <base-branch>
 git branch -D <feature-branch>
 ```
+
+## Task Persistence
+
+Tasks are persisted to a `.tasks.json` file for session resumption. The file lives alongside the plan file with a derived name: if the plan is `docs/plans/2026-02-21-feature-plan.md`, the tasks file is `docs/plans/2026-02-21-feature-plan.tasks.json`.
+
+### Writing .tasks.json
+
+After creating tasks (Step 1) and after every task status change, write the current state:
+
+```json
+{
+  "planFile": "docs/plans/YYYY-MM-DD-feature-plan.md",
+  "branch": "feature/plan-name",
+  "tasks": [
+    {
+      "id": "1",
+      "subject": "Task 1: Component Name",
+      "status": "completed"
+    },
+    {
+      "id": "2",
+      "subject": "Task 2: Component Name",
+      "status": "in_progress"
+    }
+  ],
+  "lastUpdated": "2026-02-21T10:30:00Z"
+}
+```
+
+### Resuming from .tasks.json
+
+Handled in Step 1 item 2. When resuming, only create native tasks for items not yet `completed` — this avoids duplicating tasks that already finished in a prior session.
 
 ## When to Stop
 
