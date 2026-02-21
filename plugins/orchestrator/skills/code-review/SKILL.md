@@ -28,10 +28,10 @@ BASE_SHA=$(git merge-base HEAD main)
 HEAD_SHA=$(git rev-parse HEAD)
 ```
 
-2. Dispatch a review subagent with:
+2. Dispatch the `code-reviewer` agent (defined in `agents/code-reviewer.md`) as a subagent with:
    - What was implemented (brief summary)
    - What the spec/plan says it should do
-   - The commit range to review
+   - The commit range to review (`BASE_SHA..HEAD_SHA`)
    - Specific concerns if any
 
 3. Act on feedback:
