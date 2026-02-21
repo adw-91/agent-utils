@@ -36,6 +36,8 @@ Every plan MUST start with:
 
 **Tech Stack:** [Key technologies/libraries]
 
+**Tasks:** [N tasks, estimated M-P minutes total]
+
 ---
 ```
 
@@ -98,6 +100,22 @@ git commit -m "feat: add specific feature"
 - **Exact commands** — With expected output so the agent knows what success looks like.
 - **TDD order** — Test first, verify failure, implement, verify pass, commit. Every task.
 - **Frequent commits** — One commit per task. Small, atomic, reversible.
+
+## Plan Footer
+
+Every plan MUST end with a task summary table. This table is the source of truth for `implement-plan` when creating native tasks with dependency chains.
+
+````markdown
+---
+
+## Task Summary
+
+| Task | Subject | Dependencies | Est. |
+|------|---------|-------------|------|
+| 1 | Component Name | — | 5 min |
+| 2 | Other Component | Task 1 | 5 min |
+| 3 | Integration | Task 1, 2 | 5 min |
+````
 
 ## Auto-Review Integration
 
