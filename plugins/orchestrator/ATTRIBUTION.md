@@ -2,7 +2,11 @@
 
 The orchestrator plugin is derived from and inspired by the [superpowers](https://github.com/obra/superpowers) plugin by Jesse Vincent.
 
-Several skills in this plugin (tdd, systematic-debugging, verification, code-review) adapt concepts, patterns, and methodology from superpowers. The original work is licensed under the MIT License:
+Several skills in this plugin (tdd, systematic-debugging, verification, code-review) adapt concepts, patterns, and methodology from superpowers.
+
+The native Claude Code task management integration (TaskCreate/TaskUpdate/TaskList usage in implement-plan), SessionStart hook pattern, and agent definitions were informed by [pcvelz/superpowers](https://github.com/pcvelz/superpowers), a community fork by pcvelz.
+
+Both the original and fork are licensed under the MIT License:
 
 ---
 
