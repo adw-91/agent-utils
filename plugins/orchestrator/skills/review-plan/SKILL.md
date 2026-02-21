@@ -36,6 +36,10 @@ digraph plan_selection {
 
 Terminal state is the revised plan. Do not offer execution handoff. Do not write review metadata into the plan.
 
+## Forbidden Actions
+
+- **DO NOT call `EnterPlanMode` or `ExitPlanMode`** — This skill manages its own review flow. Claude's built-in plan mode conflicts with the orchestrator workflow.
+
 ## Review Lenses (apply in order)
 
 | Lens | Ask yourself |

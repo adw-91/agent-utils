@@ -19,6 +19,10 @@ Turn an approved design into a comprehensive implementation plan. Assume the imp
 
 Terminal state is the saved (and optionally reviewed) plan. Do not offer execution handoff.
 
+## Forbidden Actions
+
+- **DO NOT call `EnterPlanMode` or `ExitPlanMode`** — This skill manages its own planning flow. Claude's built-in plan mode conflicts with the orchestrator workflow.
+
 ## Plan Document Header
 
 Every plan MUST start with:

@@ -7,6 +7,10 @@ description: Use when an implementation plan exists and is ready for execution â
 
 Execute an implementation plan with quality gates at every step. Handles branching, task execution, code review, and branch completion.
 
+## Forbidden Actions
+
+- **DO NOT call `EnterPlanMode` or `ExitPlanMode`** â€” This skill manages its own execution flow. Claude's built-in plan mode conflicts with the orchestrator workflow.
+
 ## Execution Mode Selection
 
 ```dot
