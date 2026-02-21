@@ -18,7 +18,7 @@ Structured development workflow. Inspired by and developed from superpowers by J
 **Workflow:**
 - `/design` — Collaborative design from idea to approved spec (scales from full project to single feature)
 - `/generate-plan` — Turn approved design into implementation plan with acceptance criteria
-- `/review-plan` — Critical plan evaluation (7-lens review)
+- `/review-plan` — Critical plan evaluation (4-lens review)
 - `/implement-plan` — Execute plan with TDD, code review, and worktree-isolated parallelism
 
 **Supporting:** `/tdd`, `/systematic-debugging`
